@@ -1,0 +1,32 @@
+
+{
+    "configName": "ASIA_SORT",
+    "ExecutionPermission": true,
+    "ruleSets": [
+        {
+            "name": "name 1",
+            "sources": ["C:\\testFolder\\in_1"],
+            "rules": [
+                {
+                    "filter": 
+                    {
+                        "extension": [".jpg"]
+                    },
+                    "destination": "C:\\testFolder\\out_jpg",
+                    "action": "move",
+                    "conflict": "RENAME"
+                },
+                {
+                    "filter": 
+                    {
+                        "extension": [".png"]
+                    },
+                    "destination": "C:\\testFolder\\out_png",
+                    "action": "copy",
+                    "conflict": "SKIP"
+                }
+            ]
+            
+        }
+    ]
+}
