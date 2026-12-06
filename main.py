@@ -21,7 +21,6 @@ progInfo.print_welcome()
 
 #===============================
 
-# << Snoy 2026-12-06
 while True:
     print('\n' + progInfo.returnLenguageWords(1))
     c = 1
@@ -40,20 +39,13 @@ while True:
         break
 
     jsonFile = os.path.join(JSON_DIRECTORY, JSON_FILES[answer - 1]) + '.json'
-    # >> Snoy 2026-12-06
+
 
     transporer = model.TransporterCreaterFromJSON().execute(jsonFile)
     transporer.printObj()
-
-    # << Snoy 2026-12-06
-    #while input('\n' + progInfo.returnLenguageWords(3)) == '1':
-    #    transporer.execute()
-
     
     answer = int(input('\n' + progInfo.returnLenguageWords(3)))
     if answer == 1:
         transporer.execute()
     elif answer == 0:
         exit()
-    
-# >> Snoy 2026-12-06

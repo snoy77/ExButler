@@ -1,6 +1,7 @@
 import os
 import shutil
 import json
+import datetime # Китайский Брат 2026-12-06 для динамических параметров <YY>, <MM>, <DD> в destination
 import loggers
 
 
@@ -66,11 +67,50 @@ class Filter:
 class Rule:
     def __init__(self, _action = 'move', _destination = '', _filter = None, _id = 0):
         self.action = _action
-        self.destination = _destination
+        self.destination = self.buildDestinationFromString(_destination)
         self.filter = _filter
         self.id = _id
     def fileForThisRule(self, _file):
         return self.filter.checkForFile(_file)
+    def buildDestinationFromString(self, _destination):
+        resultDestination = _destination
+
+        # Китайский Брат 2026-12-06 <<ручной проход по строке вместо re.sub с вложенной функцией-обработчиком
+        position = 0
+        while position < len(resultDestination):
+            openIndex = resultDestination.find('<', position)
+            if openIndex == -1:
+                break
+            closeIndex = resultDestination.find('>', openIndex + 1)
+            parameter = None
+            if closeIndex != -1:
+                parameter = resultDestination[openIndex + 1:closeIndex]
+            value = self.getDynamicParameterValue(parameter)
+            if value is None:
+                position = openIndex + 1
+                continue
+            resultDestination = resultDestination[:openIndex] + value + resultDestination[closeIndex + 1:]
+            position = openIndex + len(value)
+        # >> Китайский Брат 2026-12-06
+
+        return resultDestination
+
+    # Китайский Брат 2026-12-06 <<значение динамического параметра destination; _parameter = None - тег <...> не закрыт
+    def getDynamicParameterValue(self, _parameter):
+        if _parameter is None:
+            return None
+        parameter = _parameter.upper()
+        if parameter == 'YYYY':
+            return f'{datetime.datetime.now().year:04d}'
+        if parameter == 'YY':
+            return f'{datetime.datetime.now().year % 100:02d}'
+        if parameter == 'MM':
+            return f'{datetime.datetime.now().month:02d}'
+        if parameter == 'DD':
+            return f'{datetime.datetime.now().day:02d}'
+        loggers.ComposeLogger().warning(f'Неизвестный динамический параметр <{_parameter}>, оставлен без изменений.')
+        return None
+    # >> Китайский Брат 2026-12-06
 
     
 class RuleSet:

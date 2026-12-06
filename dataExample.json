@@ -21,7 +21,7 @@
                     {
                         "extension": [".png"]
                     },
-                    "destination": "C:\\testFolder\\out_png",
+                    "destination": "C:\\testFolder\\out_png_<YYYY><MM>.<DD>",
                     "action": "copy",
                     "conflict": "SKIP"
                 }
