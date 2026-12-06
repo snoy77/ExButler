@@ -1,11 +1,13 @@
 import os
 import shutil
 import json
+import loggers
 
 
 class Transporer:
-    def __init__(self, _name = '', _ruleSetList = [], _executionPermission = False):
+    def __init__(self, _name = '', _ruleSetList = [], _executionPermission = False, _fileName = ''):
         self.name = _name
+        self.fileName = _fileName
         self.ruleSetList = _ruleSetList
         self.fileExtractor = FileExtractor()
         self.fileProcessor = FileProcessor(_executionPermission)
@@ -15,6 +17,7 @@ class Transporer:
         print("start process...")
         for ruleSet in self.ruleSetList:
             self.RuleSetProcess(ruleSet)
+        print('end process.')
 
     def RuleSetProcess(self, _ruleSet):
 
@@ -22,7 +25,7 @@ class Transporer:
         fileList = self.fileExtractor.execute(_ruleSet.sources)
 
         for _file in fileList:
-            #Определяем правило для каждого файла и отправляем в работу
+            #Определяем правило для каждого файла
             rule = self.findRuleForFile(_ruleSet, _file)
 
             #Отправляем файл на выполнение
@@ -33,6 +36,7 @@ class Transporer:
         rule = _ruleSet.getRuleForFile(_file)
         return rule
     def printObj(self):
+        print(f'file name: {self.fileName}')
         print(f'Config name: {self.name}')
         print(f'Execution permission: {self.fileProcessor.ExecutionPermission}')
         for i in self.ruleSetList:
@@ -48,9 +52,16 @@ class Transporer:
 class Filter:
     def __init__(self, _extension = []):
         self.extension = _extension
+
     def checkForFile(self, _file):
-        _, ext = os.path.splitext(_file)
-        return ext.lower() in [ext.lower() for ext in self.extension]
+        return self.checkExtension(_file)
+        
+    def checkExtension(self, _file):
+        if len(self.extension) == 0:
+            return True
+        else:
+            _, ext = os.path.splitext(_file)
+            return ext.lower() in [ext.lower() for ext in self.extension]
 
 class Rule:
     def __init__(self, _action = 'move', _destination = '', _filter = None, _id = 0):
@@ -68,8 +79,6 @@ class RuleSet:
         self.sources = _sources
         self.rules = _rules
 
-    def printObj(self):
-        return ''
     def getRuleForFile(self, _file):
         for rule in self.rules:
             if rule.fileForThisRule(_file):
@@ -99,6 +108,7 @@ class FileExtractor:
     
 class FileProcessor:
     def __init__(self, _executionPermission):
+        self.logger = loggers.ComposeLogger()
         self.ExecutionPermission = _executionPermission
         self.actions = {
             'move': self.moveAction,
@@ -107,35 +117,36 @@ class FileProcessor:
         }
 
     def execute(self, _rule, _file):
-        self.actions[_rule.action](_rule.destination, _file)
+        self.actions[_rule.action](_rule, _file)
         pass    
 
-    def moveAction(self, _destination, _file):
-        print(f'file "{_file}" move to {_destination}...')
+    def moveAction(self, _rule, _file):
+        self.logger.processInfo(f'file "{_file}" move to {_rule.destination}...')
+
         if not self.ExecutionPermission:
             return
-        if not os.path.exists(_destination):
-            os.makedirs(_destination)        
-        destinationPath = self.getNewCopyNameFile(_destination, _file)
+        if not os.path.exists(_rule.destination):
+            os.makedirs(_rule.destination)        
+        destinationPath = self.getNewCopyNameFile(_rule.destination, _file)
         shutil.move(os.path.abspath(_file), destinationPath)
 
-    def copyAction(self, _destination, _file):
-        print(f'file "{_file}" copy to {_destination}...')
+    def copyAction(self, _rule, _file):
+        self.logger.processInfo(f'\tfile "{_file}" copy to {_rule.destination}...')
         if not self.ExecutionPermission:
             return        
-        if not os.path.exists(_destination):
-            os.makedirs(_destination)
-        destinationPath = self.getNewCopyNameFile(_destination, _file)
+        if not os.path.exists(_rule.destination):
+            os.makedirs(_rule.destination)
+        destinationPath = self.getNewCopyNameFile(_rule.destination, _file)
         shutil.copy2(_file, destinationPath)
         
-    def deleteFile(self, _destination, _file):
-        print(f'file "{_file}" delete...')
+    def deleteFile(self, _rule, _file):
+        self.logger.processInfo(f'\tfile "{_file}" delete...')
         if not self.ExecutionPermission:
             return
         try:
             os.remove(_file)
         except Exception as e:
-            print(f"Error deleting file '{_file}': {e}")
+            self.logger.error(f"\tError deleting file '{_file}': {e}")
 
     def getNewCopyNameFile(self, _destination, _file):
         fileName = os.path.split(_file)[1]
@@ -155,16 +166,18 @@ class FileProcessor:
 
 class TransporterCreaterFromJSON():
     def __init__(self):
+        self.logger = loggers.ComposeLogger()
+        self.noneEmptyDestinationActions = ['move', 'copy']
         pass
 
     def execute(self, _JSONFileName):
         #Получаем объект JSON
         config = self.getObjectFromFile(_JSONFileName)
         transporterObject = self.createTranporterWithConfig(config)
+        transporterObject.fileName = _JSONFileName
         return transporterObject
 
     def getObjectFromFile(self, _JSONFileName):
-        # jsonObject = json.load(_JSONFileName)
         jsonObject = None
         with open(_JSONFileName, 'r', encoding='utf-8') as file:
             jsonObject = json.load(file)
@@ -188,6 +201,9 @@ class TransporterCreaterFromJSON():
     def getSourcesFromConfig(self, _configSources):
         sourceList = []
         for configSource in _configSources:
+            if not os.path.exists(configSource):
+                self.logger.warning(f'При загрузке конфигурации источник {configSource} не обнаружен и не будет добавлен в источники!')
+                continue
             sourceList.append(configSource)
         return sourceList
 
@@ -195,13 +211,16 @@ class TransporterCreaterFromJSON():
         ruleList = []
         i = 0
         for configRule in _configRules:
+            i += 1
+            if configRule['destination'] == '' and (configRule['action'] in self.noneEmptyDestinationActions):
+                self.logger.warning(f'При загрузке правила пустой параметр destination с действием {configRule['action']}. Правило не будет загружено!')
+                continue
             newRule = Rule(configRule['action'], configRule['destination'], None, i)
             newRule.filter = self.getFilterFromConfig(configRule['filter'])
-            i += 1
+            
             ruleList.append(newRule)
         return ruleList
     
     def getFilterFromConfig(self, _configFilter):
         filterObj = Filter(_configFilter['extension'])
         return filterObj
-

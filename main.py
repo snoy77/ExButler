@@ -8,7 +8,8 @@ progInfo.print_welcome()
 
 #===============================
 transporer = model.TransporterCreaterFromJSON().execute(JSON_FILE)
+print()
 transporer.printObj()
-# print('-' * 60)
-# a = input('start program > ')
-transporer.execute()
+
+while input('\nExecute? 1 - yes >> ') == '1':
+    transporer.execute()
