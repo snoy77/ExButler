@@ -1,15 +1,59 @@
+import os # Китайский Брат 2026-12-06 стандартная библиотека, нужна для чтения файлов .json по пути direction
 import model
 import progInfo
 
-JSON_FILE = 'data.json'
+# << Китайский Брат 2026-12-06 <<чтение возможных файлов .json по пути direction, возвращает список имён файлов без расширения
+def ReadRoolesFiles(directory):
+    """Возвращает список имён файлов .json (без расширения) по пути direction."""
+    try:
+        return [os.path.splitext(name)[0] for name in os.listdir(directory)
+                if name.lower().endswith('.json')
+                and os.path.isfile(os.path.join(directory, name))]
+    except OSError:
+        return []
+# >> Китайский Брат 2026-12-06
+
+JSON_DIRECTORY = '.'
+JSON_FILES = ReadRoolesFiles(JSON_DIRECTORY) # Китайский Брат 2026-12-06 список доступных файлов правил .json в текущей папке
 
 progInfo.print_welcome()
 
 
 #===============================
-transporer = model.TransporterCreaterFromJSON().execute(JSON_FILE)
-print()
-transporer.printObj()
 
-while input('\nExecute? 1 - yes >> ') == '1':
-    transporer.execute()
+# << Snoy 2026-12-06
+while True:
+    print('\n' + progInfo.returnLenguageWords(1))
+    c = 1
+    for i in JSON_FILES:
+        print(str(c) + '. ' + i)
+        c = c + 1
+
+    answer = int(input('\n' + progInfo.returnLenguageWords(2)))
+
+    while 1:
+        if answer == 0:
+            exit()
+        if answer > c or answer <= 0:
+            answer = int(input(progInfo.returnLenguageWords(4)))
+            continue
+        break
+
+    jsonFile = os.path.join(JSON_DIRECTORY, JSON_FILES[answer - 1]) + '.json'
+    # >> Snoy 2026-12-06
+
+    transporer = model.TransporterCreaterFromJSON().execute(jsonFile)
+    transporer.printObj()
+
+    # << Snoy 2026-12-06
+    #while input('\n' + progInfo.returnLenguageWords(3)) == '1':
+    #    transporer.execute()
+
+    
+    answer = int(input('\n' + progInfo.returnLenguageWords(3)))
+    if answer == 1:
+        transporer.execute()
+    elif answer == 0:
+        exit()
+    
+# >> Snoy 2026-12-06
