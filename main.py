@@ -13,7 +13,7 @@ def ReadRoolesFiles(directory):
         return []
 # >> Китайский Брат 2026-12-06
 
-JSON_DIRECTORY = '.'
+JSON_DIRECTORY = 'rules'
 JSON_FILES = ReadRoolesFiles(JSON_DIRECTORY) # Китайский Брат 2026-12-06 список доступных файлов правил .json в текущей папке
 
 progInfo.print_welcome()
