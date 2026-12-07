@@ -26,9 +26,8 @@ share/python-wheels/
 *.egg
 MANIFEST
 AGENTS.MD
-data.json
 dataExample.json
-rules/
+
 
 
 # PyInstaller
