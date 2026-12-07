@@ -27,7 +27,7 @@ share/python-wheels/
 MANIFEST
 AGENTS.MD
 data.json
-rules/
+rules/*
 
 
 # PyInstaller
