@@ -5,6 +5,13 @@ import progInfo
 # << Китайский Брат 2026-12-06 <<чтение возможных файлов .json по пути direction, возвращает список имён файлов без расширения
 def ReadRoolesFiles(directory):
     """Возвращает список имён файлов .json (без расширения) по пути direction."""
+    # << Китайский Брат 2026-12-08 <<проверка наличия каталога directory, при отсутствии - создаём его
+    if not os.path.isdir(directory):
+        try:
+            os.makedirs(directory, exist_ok=True)
+        except OSError:
+            return []
+    # >> Китайский Брат 2026-12-08
     try:
         return [os.path.splitext(name)[0] for name in os.listdir(directory)
                 if name.lower().endswith('.json')
